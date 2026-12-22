@@ -1315,58 +1315,7 @@ if (newMarkers.length && !selectedClubId) {
       localStorage.setItem('suggestedClubs', JSON.stringify(submissions));
     } catch (err) {}
 
-  // Quick option: if a simple external endpoint is configured (e.g. Formsubmit.co or Formspree),
-    // try posting form-encoded there first. This lets you receive suggestions without running
-    // any server. Set `window.SIMPLE_SUGGEST_ENDPOINT = 'https://formsubmit.co/you@domain.tld'`
-    // or `window.SIMPLE_SUGGEST_ENDPOINT = 'https://formspree.io/f/xxxxx'` in your page.
-    const hostname = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : '';
-    const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '0.0.0.0';
-    const isStaticHost = hostname.endsWith('.github.io') || hostname.endsWith('.pages.dev') || hostname === 'tennisclubconnect.com' || hostname === 'www.tennisclubconnect.com';
     try {
-      const simpleUrl = (typeof window !== 'undefined' && window.SIMPLE_SUGGEST_ENDPOINT)
-        ? window.SIMPLE_SUGGEST_ENDPOINT
-        : (isStaticHost ? 'https://formsubmit.co/hello@davidhall.io' : null);
-      if (simpleUrl) {
-        try {
-          console.log('[suggest] attempting simple external submit (form POST) to', simpleUrl);
-          // Create a hidden form and submit it. This behaves like a normal browser form POST
-          // (more reliable for services like Formsubmit.co than fetch with no-cors).
-          const formEl = document.createElement('form');
-          formEl.style.display = 'none';
-          formEl.method = 'POST';
-          formEl.action = simpleUrl;
-          // Some services require no target so response replaces page; we keep same-window.
-          Object.keys(form).forEach(k => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = k;
-            input.value = form[k] || '';
-            formEl.appendChild(input);
-          });
-          document.body.appendChild(formEl);
-          // Submit the form. We can't inspect the response, but the POST will be sent.
-          formEl.submit();
-          // Show sent UI immediately
-          setSuggestSubmitted(true);
-            setTimeout(()=>{
-            setSuggestModalOpen(false);
-            setSuggestSubmitted(false);
-            setForm({ website:'', email:'', notes:'' });
-            setErrors({});
-            // Clean up form element after a short delay to avoid interrupting submission
-            try { document.body.removeChild(formEl); } catch(_){ }
-          }, 3000);
-          setIsSubmitting(false);
-          return;
-        } catch (errSimple) {
-          console.warn('Simple external submit (form) failed, falling back to server POST', errSimple && errSimple.message);
-        }
-      }
-
-      if (isStaticHost) {
-        throw new Error('Static hosting does not support server-side form handling.');
-      }
-
     // POST to backend endpoint. Expect JSON { ok: true }
     const tryPost = async (url) => {
       // Build a minimal payload: description (notes), contact email, and optional website
