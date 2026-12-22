@@ -1328,11 +1328,15 @@ if (newMarkers.length && !selectedClubId) {
         sport: 'Tennis',
         county: 'Unknown',
         // Some older validators expect an address; populate from the description
-        address: (form.notes && form.notes.toString().trim()) ? form.notes.toString().trim().slice(0,512) : 'Not provided'
+        address: (form.notes && form.notes.toString().trim()) ? form.notes.toString().trim().slice(0,512) : 'Not provided',
+        _captcha: 'false'
       };
       const r = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
         body: JSON.stringify(payloadToSend),
       });
       if (!r.ok) {
@@ -1355,13 +1359,16 @@ if (newMarkers.length && !selectedClubId) {
       return r;
     };
 
-    // Try the Netlify function route first. This avoids the trailing-slash redirect pattern
-    // that can turn a POST into a GET and trigger the 405 response.
+    // GitHub Pages is static, so use Formsubmit's AJAX endpoint there. Other hosts
+    // keep the existing Netlify/API fallback.
     const hostname = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : '';
     const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '0.0.0.0';
+    const isStaticHost = hostname.endsWith('.github.io') || hostname.endsWith('.pages.dev') || hostname === 'tennisclubconnect.com' || hostname === 'www.tennisclubconnect.com';
     const candidateUrls = isLocalHost
       ? ['http://localhost:5173/api/suggest-club', '/api/suggest-club']
-      : ['/.netlify/functions/suggest-club', '/api/suggest-club'];
+      : isStaticHost
+        ? ['https://formsubmit.co/ajax/hello@davidhall.io']
+        : ['/.netlify/functions/suggest-club', '/api/suggest-club'];
 
     let lastErr = null;
     for (const url of candidateUrls) {
